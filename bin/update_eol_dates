@@ -60,11 +60,11 @@ rescue Date::Error
 end
 
 def update_os_data(os_name, product_id, current_data)
-  return current_data unless product_id
+  return current_data[os_name] unless product_id
 
   puts "Fetching data for #{os_name} (#{product_id})..."
   api_data = fetch_eol_data(product_id)
-  return current_data unless api_data
+  return current_data[os_name] unless api_data
 
   updated_data = {}
 
@@ -73,18 +73,12 @@ def update_os_data(os_name, product_id, current_data)
     # - cycle: version number
     # - eol: end of life date or boolean
     version = cycle['cycle'].to_s
-    eol_value = if os_name == 'Debian' && cycle.key?('extendedSupport')
-                  cycle['extendedSupport']
-                else
-                  cycle['eol']
-                end
-
-    eol = parse_eol_date(eol_value)
+    eol = parse_eol_date(cycle['eol'])
 
     if eol
       updated_data[version] = eol
       puts "  #{version}: #{eol}"
-    elsif eol_value == false || cycle['eol'] == false
+    elsif cycle['eol'] == false
       # Track versions that aren't EOL yet
       updated_data[version] = nil
       puts "  #{version}: not yet EOL"
@@ -256,13 +250,8 @@ def main
   File.write(data_file, "#{JSON.pretty_generate(sorted_data)}\n")
   puts "\nUpdated #{data_file}"
 
-  if current_data == updated_data
-    puts 'No changes detected.'
-    exit 0
-  else
-    puts 'Changes detected!'
-    exit 1 # Exit with 1 to signal changes (useful for CI)
-  end
+  # The workflow opens a PR when the file changed, so dont fail
+  puts((current_data == updated_data) ? 'No changes detected.' : 'Changes detected!')
 end
 
 main if __FILE__ == $0

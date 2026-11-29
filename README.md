@@ -396,7 +396,7 @@ CentOS 8 and older aren't listed.
 The EOL dates for operating systems are stored in `data/eol_dates.json` and are automatically updated weekly via GitHub Actions using data from [endoflife.date](https://endoflife.date/).
 
 - For Amazon Linux, this is security support, not standard support.
-- For Debian, this is extended life cycle, not standard support.
+- For Debian, this is the end of LTS, not standard support or Extended LTS.
 - For CentOS, this is security support, not active support.
 - For OracleLinux, this is basic support, not extended support.
 - For RedHat, this is maintenance support, not extended life cycle.
