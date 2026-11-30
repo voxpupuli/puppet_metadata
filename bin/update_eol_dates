@@ -206,6 +206,20 @@ def handle_ubuntu(current_data)
   updated_data
 end
 
+# endoflife.date only lists SLES service packs. Each major release gets the
+# EOL of its latest service pack.
+def handle_sles(product_id, current_data)
+  updated_data = update_os_data('SLES', product_id, current_data)
+
+  service_packs = updated_data.keys.grep(/\A\d+\.\d+\z/)
+  service_packs.group_by { |version| version.split('.').first }.each do |major, versions|
+    eol_dates = versions.map { |version| updated_data[version] }
+    updated_data[major] = eol_dates.include?(nil) ? nil : eol_dates.max
+  end
+
+  updated_data
+end
+
 def sort_versions(versions)
   versions.sort do |a, b|
     version_a, eol_a = a
@@ -242,6 +256,8 @@ def main
       updated_data[os_name] = handle_centos(current_data)
     elsif os_name == 'Ubuntu'
       updated_data[os_name] = handle_ubuntu(current_data)
+    elsif os_name == 'SLES'
+      updated_data[os_name] = handle_sles(product_id, current_data)
     elsif product_id
       updated_data[os_name] = update_os_data(os_name, product_id, current_data)
     else

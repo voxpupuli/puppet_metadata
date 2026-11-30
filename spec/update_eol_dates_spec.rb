@@ -353,6 +353,47 @@ RSpec.describe 'update_eol_dates' do
     end
   end
 
+  describe '#handle_sles' do
+    let(:current_data) do
+      {
+        'SLES' => {
+          '11' => '2019-03-31',
+          '11.4' => '2019-03-31',
+        },
+      }
+    end
+    let(:sles_data) do
+      [
+        { 'cycle' => '16.1', 'eol' => '2028-11-30' },
+        { 'cycle' => '16.0', 'eol' => '2027-11-30' },
+        { 'cycle' => '15.7', 'eol' => '2031-07-31' },
+        { 'cycle' => '15.6', 'eol' => '2025-12-31' },
+      ]
+    end
+
+    before do
+      allow(self).to receive(:fetch_eol_data).with('sles').and_return(sles_data)
+    end
+
+    it 'adds major versions with the EOL of the latest service pack' do
+      result = capture_stdout { handle_sles('sles', current_data) }
+      expect(result['16']).to eq('2028-11-30')
+      expect(result['15']).to eq('2031-07-31')
+      expect(result['11']).to eq('2019-03-31')
+    end
+
+    it 'keeps the service packs' do
+      result = capture_stdout { handle_sles('sles', current_data) }
+      expect(result).to include('16.1' => '2028-11-30', '16.0' => '2027-11-30')
+    end
+
+    it 'marks a major version as not EOL while a service pack is not EOL' do
+      sles_data << { 'cycle' => '16.2', 'eol' => false }
+      result = capture_stdout { handle_sles('sles', current_data) }
+      expect(result).to include('16' => nil)
+    end
+  end
+
   describe '#sort_versions' do
     let(:unsorted_versions) do
       {
