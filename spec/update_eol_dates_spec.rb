@@ -164,30 +164,31 @@ RSpec.describe 'update_eol_dates' do
       expect(result['0.5']).to eq('2015-01-01')
     end
 
-    it 'returns current data when product_id is nil' do
+    it 'returns current OS data when product_id is nil' do
       result = capture_stdout { update_os_data(os_name, nil, current_data) }
-      expect(result).to eq(current_data)
+      expect(result).to eq(current_data[os_name])
     end
 
-    it 'returns current data when API fetch fails' do
+    it 'returns current OS data when API fetch fails' do
       allow(self).to receive(:fetch_eol_data).and_return(nil)
       result = capture_stdout { update_os_data(os_name, product_id, current_data) }
-      expect(result).to eq(current_data)
+      expect(result).to eq(current_data[os_name])
     end
 
     context 'when updating Debian' do
       let(:os_name) { 'Debian' }
       let(:product_id) { 'debian' }
-      let(:current_data) { { 'Debian' => { '12' => '2026-06-10' } } }
+      let(:current_data) { { 'Debian' => { '12' => '2028-06-30' } } }
       let(:api_data) do
         [
-          { 'cycle' => '12', 'eol' => '2026-06-10', 'extendedSupport' => '2028-06-30' },
+          { 'cycle' => '12', 'eol' => '2028-06-30', 'extendedSupport' => '2033-06-30' },
+          { 'cycle' => '6', 'eol' => '2016-02-29', 'extendedSupport' => false },
         ]
       end
 
-      it 'uses extendedSupport when present' do
+      it 'uses the end of LTS, not Extended LTS' do
         result = capture_stdout { update_os_data(os_name, product_id, current_data) }
-        expect(result['12']).to eq('2028-06-30')
+        expect(result).to include('12' => '2028-06-30', '6' => '2016-02-29')
       end
     end
   end
@@ -429,6 +430,31 @@ RSpec.describe 'update_eol_dates' do
 
     it 'returns empty hash for empty input' do
       expect(sort_versions({})).to eq({})
+    end
+  end
+
+  describe '#main' do
+    let(:data_file) { File.expand_path('../data/eol_dates.json', __dir__) }
+    let(:current_data) do
+      OS_MAPPING.keys.to_h { |os_name| [os_name, {}] }.merge('Debian' => { '12' => '2028-06-30' })
+    end
+
+    before do
+      allow(File).to receive(:read).and_call_original
+      allow(File).to receive(:read).with(data_file).and_return(current_data.to_json)
+      allow(File).to receive(:write)
+      allow(self).to receive(:fetch_eol_data).and_return(nil)
+    end
+
+    it 'does not fail when dates changed' do
+      allow(self).to receive(:fetch_eol_data).with('debian').and_return([{ 'cycle' => '13', 'eol' => '2030-06-30' }])
+      expect { capture_stdout { main } }.not_to raise_error
+      expect(File).to have_received(:write).with(data_file, include('"13": "2030-06-30"'))
+    end
+
+    it 'keeps an OS unchanged when its API fetch fails' do
+      capture_stdout { main }
+      expect(File).to have_received(:write).with(data_file, "#{JSON.pretty_generate(current_data)}\n")
     end
   end
 
