@@ -128,6 +128,23 @@ describe PuppetMetadata::GithubActions do
         )
       end
 
+      context 'with FreeBSD' do
+        let(:metadata) do
+          super().merge(
+            operatingsystem_support: [
+              { operatingsystem: 'FreeBSD', operatingsystemrelease: %w[14 15] },
+            ],
+          )
+        end
+
+        it 'emits FreeBSD 14 and FreeBSD 15 jobs with the vagrant_libvirt hypervisor' do
+          expect(subject).to contain_exactly(
+            { name: 'Distro Puppet - FreeBSD 14', env: { 'BEAKER_PUPPET_COLLECTION' => 'none', 'BEAKER_PUPPET_PACKAGE_NAME' => 'sysutils/openvox-agent9', 'BEAKER_SETFILE' => 'freebsd14-64{hypervisor=vagrant_libvirt}' } },
+            { name: 'Distro Puppet - FreeBSD 15', env: { 'BEAKER_PUPPET_COLLECTION' => 'none', 'BEAKER_PUPPET_PACKAGE_NAME' => 'sysutils/openvox-agent9', 'BEAKER_SETFILE' => 'freebsd15-64{hypervisor=vagrant_libvirt}' } },
+          )
+        end
+      end
+
       context 'with beaker_facter option' do
         let(:options) { super().merge(beaker_facter: ['pulpcore_version', 'Pulp', %w[2 3]]) }
 

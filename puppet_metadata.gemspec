@@ -23,6 +23,7 @@ Gem::Specification.new do |s|
   s.extra_rdoc_files = ['README.md']
   s.rdoc_options << '--main' << 'README.md'
 
+  s.add_dependency 'beaker-hostgenerator', '>= 3.9.0', '< 4'
   s.add_dependency 'metadata-json-lint', '>= 2.0', '< 6'
   s.add_dependency 'semantic_puppet', '~> 1.0'
 
