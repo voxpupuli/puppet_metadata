@@ -11,6 +11,8 @@ describe GitlabCiCommand do
   let(:requirements) { [{ name: 'openvox', version_requirement: '>= 8.0.0 < 9.0.0' }] }
 
   before do
+    # GitHub annotations must not end up in the YAML on stdout
+    stub_const('ENV', ENV.to_h.merge('GITHUB_ACTIONS' => 'true'))
     metadata = {
       author: 'test',
       license: 'MIT',

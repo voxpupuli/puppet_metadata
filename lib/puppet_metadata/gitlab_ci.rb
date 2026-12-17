@@ -17,7 +17,7 @@ module PuppetMetadata
     #   The date used to exclude EOL operating systems
     # @return [Hash[String, Any]] The pipeline, ready to be dumped as YAML
     def pipeline(at = nil)
-      outputs = metadata.github_actions(options).outputs(at)
+      outputs = GithubActions.new(metadata, options, warner: ->(message) { warn message }).outputs(at)
       pipeline = {}
       pipeline['include'] = options[:includes].map { |path| { 'local' => path } } if options[:includes]&.any?
 

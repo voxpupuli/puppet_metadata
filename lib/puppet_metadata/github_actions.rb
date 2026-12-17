@@ -4,9 +4,13 @@ module PuppetMetadata
 
     # @param [PuppetMetadata::Metadata] metadata
     # @param [Hash] options
-    def initialize(metadata, options)
+    # @param [#call, nil] warner
+    #   Called with the message for every skipped EOL operating system. By
+    #   default it's a GitHub annotation when running in GitHub Actions.
+    def initialize(metadata, options, warner: nil)
       @metadata = metadata
       @options  = options
+      @warner   = warner
     end
 
     # @param [Date] at
@@ -93,7 +97,9 @@ module PuppetMetadata
               if PuppetMetadata::OperatingSystem.eol?(os, release, at)
                 message = "Skipping EOL operating system #{os} #{release}"
 
-                if ENV.key?('GITHUB_ACTIONS')
+                if @warner
+                  @warner.call(message)
+                elsif ENV.key?('GITHUB_ACTIONS')
                   # TODO: determine file and position within the file
                   puts "::warning file=metadata.json::#{message}"
                 else
