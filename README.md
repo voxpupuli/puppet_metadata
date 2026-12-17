@@ -18,6 +18,7 @@ Its API allow easy iteration over its illogical data structures.
     - [Add missing supported OS versions](#add-missing-supported-os-versions)
     - [Remove EOL OS versions](#remove-eol-os-versions)
   - [Generating Github Actions outputs](#generating-github-actions-outputs)
+  - [Generating GitLab child pipelines](#generating-gitlab-child-pipelines)
   - [Work with the API](#work-with-the-api)
     - [List all supported operating systems](#list-all-supported-operating-systems)
     - [List supported major puppet versions](#list-supported-major-puppet-versions)
@@ -327,6 +328,72 @@ The idea is to test unreleased packages.
     }
   }
 ]
+```
+
+## Generating GitLab child pipelines
+
+GitLab can't read a matrix from job outputs, so the `gitlab-ci` subcommand renders the same unit and Beaker matrices as `metadata2gha` as a [dynamic child pipeline](https://docs.gitlab.com/ci/pipelines/downstream_pipelines/#dynamic-child-pipelines).
+Every job only sets variables and extends a template job that your module defines, so the module keeps control of images, runners and commands:
+
+```console
+$ puppet-metadata gitlab-ci --include .gitlab/ci/puppet.yml
+---
+include:
+- local: ".gitlab/ci/puppet.yml"
+Unit OpenVox 8 (Ruby 3.2):
+  extends: ".puppet-unit"
+  variables:
+    RUBY_VERSION: '3.2'
+    OPENVOX_GEM_VERSION: "~> 8.0"
+OpenVox 8 - Debian 12:
+  extends: ".puppet-beaker"
+  variables:
+    BEAKER_PUPPET_COLLECTION: openvox8
+    BEAKER_SETFILE: debian12-64{hostname=debian12-64-openvox8}
+```
+
+It accepts the same `--collection`, `--domain`, `--minimum-major-puppet-version`, `--beaker-facter` and `--beaker-hosts` options as `metadata2gha`.
+`--unit-template` and `--beaker-template` change the extended jobs (`.puppet-unit` and `.puppet-beaker` by default).
+The child pipeline only contains what the command generates, so `--include` must point to the file(s) defining those templates; it can be repeated.
+
+The parent pipeline generates the file and triggers it:
+
+```yaml
+generate:
+  image: ruby:3.4
+  script:
+    - gem install puppet_metadata
+    - puppet-metadata gitlab-ci --include .gitlab/ci/puppet.yml > child-pipeline.yml
+  artifacts:
+    paths:
+      - child-pipeline.yml
+
+tests:
+  needs: [generate]
+  trigger:
+    include:
+      - artifact: child-pipeline.yml
+        job: generate
+    strategy: depend
+```
+
+The templates live in the module, for example in `.gitlab/ci/puppet.yml`:
+
+```yaml
+.puppet-unit:
+  image: ruby:$RUBY_VERSION
+  variables:
+    BUNDLE_WITHOUT: development:system_tests:release
+  script:
+    - bundle install
+    - bundle exec rake parallel_spec
+
+.puppet-beaker:
+  # How Beaker can start its containers or VMs depends on your runners
+  image: ruby:3.4
+  script:
+    - bundle install
+    - bundle exec rake beaker
 ```
 
 ## Work with the API
