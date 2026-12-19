@@ -6,9 +6,9 @@ module PuppetMetadata
     # @param [OptionParser] opts The parser to register the options on
     # @param [Hash] options The hash to store the parsed values into
     def self.define(opts, options)
-      opts.on('-c', '--collection VALUE', 'Limit GitHub jobs to only test this specific collection') { |opt| options[:collection] = opt }
+      opts.on('-c', '--collection VALUE', 'Limit jobs to only test this specific collection') { |opt| options[:collection] = opt }
       opts.on('-d', '--domain VALUE', 'the domain for the box, only used when --use-fqdn is set to true') { |opt| options[:domain] = opt }
-      opts.on('--minimum-major-puppet-version VERSION', "Don't create actions for Puppet versions less than this major version") { |opt| options[:minimum_major_puppet_version] = opt }
+      opts.on('--minimum-major-puppet-version VERSION', "Don't create jobs for Puppet versions less than this major version") { |opt| options[:minimum_major_puppet_version] = opt }
       opts.on('--beaker-facter FACT:LABEL:VALUES', 'Expand the matrix based on a fact. Separate values using commas') do |opt|
         if opt != 'false'
           fact, label, values = opt.split(':', 3)

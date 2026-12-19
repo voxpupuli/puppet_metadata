@@ -7,6 +7,7 @@ module PuppetMetadata
   autoload :Beaker, 'puppet_metadata/beaker'
   autoload :Command, 'puppet_metadata/command'
   autoload :GithubActions, 'puppet_metadata/github_actions'
+  autoload :GitlabCi, 'puppet_metadata/gitlab_ci'
   autoload :MatrixOptions, 'puppet_metadata/matrix_options'
   autoload :Metadata, 'puppet_metadata/metadata'
   autoload :OperatingSystem, 'puppet_metadata/operatingsystem'
