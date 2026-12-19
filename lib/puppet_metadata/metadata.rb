@@ -273,6 +273,12 @@ module PuppetMetadata
       PuppetMetadata::GithubActions.new(self, options)
     end
 
+    # @param [Hash] options A hash containing the command line options
+    # @return [PuppetMetadata::GitlabCi] A GitlabCi instance
+    def gitlab_ci(options)
+      PuppetMetadata::GitlabCi.new(self, options)
+    end
+
     private
 
     def major_version_for_requirement(requirement)
