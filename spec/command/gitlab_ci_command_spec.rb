@@ -40,14 +40,19 @@ describe GitlabCiCommand do
       .and output(satisfy { |yaml| YAML.safe_load(yaml).keys == ['Unit OpenVox 8 (Ruby 3.2)'] }).to_stdout
   end
 
-  context 'without any job' do
-    let(:requirements) { [{ name: 'puppet', version_requirement: '>= 6.0.0 < 7.0.0' }] }
+  {
+    'only unsupported Puppet versions' => [{ name: 'puppet', version_requirement: '>= 6.0.0 < 7.0.0' }],
+    'no requirements' => [],
+  }.each do |description, reqs|
+    context "with #{description}" do
+      let(:requirements) { reqs }
 
-    it 'exits with an error' do
-      expect { command.run }
-        .to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
-        .and output(/No unit or acceptance jobs could be generated from metadata.json/).to_stderr
-        .and output('').to_stdout
+      it 'exits with an error' do
+        expect { command.run }
+          .to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
+          .and output(/No unit or acceptance jobs could be generated from metadata.json/).to_stderr
+          .and output('').to_stdout
+      end
     end
   end
 end
