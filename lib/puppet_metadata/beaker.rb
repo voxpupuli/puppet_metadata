@@ -34,10 +34,12 @@ module PuppetMetadata
       #   Override the automatically generated hostname and optionally add roles
       #   If more than one entry this will generate multiple hosts in the setfile
       #   The domain may still be set via the `domain` param.
+      # @param [Optional[Hash]] settings
+      #   Extra beaker-hostgenerator host settings, for example hypervisor.
       #
       # @return [nil] If no setfile is available
       # @return [Array<(String, String)>] The beaker setfile description with a readable name
-      def os_release_to_setfile(os, release, domain: nil, puppet_version: nil, hosts: nil)
+      def os_release_to_setfile(os, release, domain: nil, puppet_version: nil, hosts: nil, settings: {})
         return unless os_supported?(os)
 
         aos = adjusted_os(os)
@@ -71,7 +73,7 @@ module PuppetMetadata
           }
         end
 
-        options = {}
+        options = settings.dup
 
         setfile_parts = []
         hosts_settings.each do |host_settings|
@@ -85,7 +87,7 @@ module PuppetMetadata
       # Return whether a Beaker setfile can be generated for the given OS
       # @param [String] os The operating system
       def os_supported?(os)
-        %w[Amazonlinux Amazon Archlinux CentOS Fedora Debian Ubuntu Rocky AlmaLinux OracleLinux].include?(os)
+        %w[Amazonlinux Amazon Archlinux CentOS Fedora Debian Ubuntu Rocky AlmaLinux OracleLinux FreeBSD].include?(os)
       end
 
       private

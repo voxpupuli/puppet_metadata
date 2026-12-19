@@ -1,5 +1,11 @@
 module PuppetMetadata
   class GithubActions
+    # The hypervisor used to run FreeBSD guests.
+    FREEBSD_BEAKER_HYPERVISOR = 'vagrant_libvirt'.freeze
+
+    # The FreeBSD ports package which provides the OpenVox agent.
+    FREEBSD_PUPPET_PACKAGE = 'sysutils/openvox-agent9'.freeze
+
     attr_reader :metadata, :options
 
     # @param [PuppetMetadata::Metadata] metadata
@@ -120,6 +126,9 @@ module PuppetMetadata
                   yield [os, release, distro_puppet_version.merge(value: puppet_version[:value])]
                 end
               end
+
+              # FreeBSD has no Puppet AIO build in PuppetMetadata::AIO; use the distro puppet package.
+              yield [os, release, distro_puppet_version] if os == 'FreeBSD' && !collection
             end
           end
         end
@@ -140,6 +149,7 @@ module PuppetMetadata
           'BEAKER_PUPPET_COLLECTION' => implementation[:collection],
           'BEAKER_SETFILE' => setfile[0],
         }
+        env['BEAKER_PUPPET_PACKAGE_NAME'] = FREEBSD_PUPPET_PACKAGE if os == 'FreeBSD'
 
         if options[:beaker_facter]
           fact, label, values = options[:beaker_facter]
@@ -167,12 +177,15 @@ module PuppetMetadata
     end
 
     def os_release_to_beaker_setfile(os, release, puppet_collection)
+      settings = (os == 'FreeBSD') ? { hypervisor: FREEBSD_BEAKER_HYPERVISOR } : {}
+
       PuppetMetadata::Beaker.os_release_to_setfile(
         os,
         release,
         domain: options[:domain],
         puppet_version: puppet_collection,
         hosts: options[:beaker_hosts],
+        settings: settings,
       )
     end
   end

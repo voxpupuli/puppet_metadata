@@ -15,9 +15,19 @@ describe PuppetMetadata::Beaker do
       ['Ubuntu', '18.04', ['ubuntu1804-64', 'Ubuntu 18.04']],
       ['Ubuntu', '20.04', ['ubuntu2004-64', 'Ubuntu 20.04']],
       ['Ubuntu', '22.04', ['ubuntu2204-64', 'Ubuntu 22.04']],
+      ['FreeBSD', '14', ['freebsd14-64', 'FreeBSD 14']],
+      ['FreeBSD', '15', ['freebsd15-64', 'FreeBSD 15']],
     ].each do |os, release, expected|
       it { expect(described_class.os_release_to_setfile(os, release)).to eq(expected) }
     end
+
+    it { expect(described_class.os_supported?('FreeBSD')).to be true }
+
+    it {
+      expect(
+        described_class.os_release_to_setfile('FreeBSD', '15', settings: { hypervisor: 'vagrant_libvirt' }),
+      ).to eq(['freebsd15-64{hypervisor=vagrant_libvirt}', 'FreeBSD 15'])
+    }
 
     it { expect(described_class.os_release_to_setfile('SLES', '11')).to be_nil }
 
