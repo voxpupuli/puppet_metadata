@@ -15,11 +15,12 @@ describe PuppetMetadata::Beaker do
       ['Ubuntu', '18.04', ['ubuntu1804-64', 'Ubuntu 18.04']],
       ['Ubuntu', '20.04', ['ubuntu2004-64', 'Ubuntu 20.04']],
       ['Ubuntu', '22.04', ['ubuntu2204-64', 'Ubuntu 22.04']],
+      ['SLES', '12', ['sles12-64', 'SLES 12']],
+      ['SLES', '15', ['sles15-64', 'SLES 15']],
+      ['SLES', '15.7', ['sles15-64', 'SLES 15.7']],
     ].each do |os, release, expected|
       it { expect(described_class.os_release_to_setfile(os, release)).to eq(expected) }
     end
-
-    it { expect(described_class.os_release_to_setfile('SLES', '11')).to be_nil }
 
     context 'with domain' do
       it {
